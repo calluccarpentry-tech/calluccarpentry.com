@@ -22,8 +22,9 @@ h1{font-size:30px}h2{font-size:21px}h3{font-size:18px}
 p{margin:0 0 14px}
 button,input,select,textarea{font:inherit;color:inherit}
 header{background:var(--navy);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;font:700 19px Archivo,system-ui,sans-serif}
-header img{width:38px;height:38px;border-radius:50%;background:#fff}
-header button{margin-left:auto;background:none;border:0;color:#fff;font:600 15px 'Source Sans 3',sans-serif;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+header img{flex:none;width:38px;height:38px;border-radius:50%;background:#fff}
+header span{margin-right:auto}
+header button{white-space:nowrap;padding:0 4px;background:none;border:0;color:#fff;font:600 15px 'Source Sans 3',sans-serif;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 main{max-width:600px;margin:0 auto;padding:24px 16px 64px}
 main.wide{max-width:860px}
 label,.lab{display:block;font-weight:700;margin:0 0 6px}
@@ -64,7 +65,7 @@ header :focus-visible{outline-color:#fff}
 </style>
 </head>
 <body>
-<header><img src="calluc-round-192.png" alt=""><span id="htitle">Toolbox talks</span><button id="out" hidden>Sign out</button></header>
+<header><img src="calluc-round-192.png" alt=""><span id="htitle">Toolbox talks</span><button id="sl" hidden></button><button id="out" hidden>Sign out</button></header>
 <main id="app"><p class="sub">Loading…</p></main>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -134,7 +135,7 @@ const goodName = (n) => n.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).le
 const failCard = (e, again) => { show(`<div class="card"><h2>That didn't load</h2><p style="margin-top:8px">${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`); $('again').onclick = again; };
 
 function staffStart() {
-  $('htitle').textContent = 'Toolbox talks'; $('out').hidden = true;
+  $('htitle').textContent = 'Toolbox talks'; $('sl').hidden = $('out').hidden = true;
   if (!CODE && !LOCAL) return show('<div class="card"><h2>Use the link you were sent</h2><p style="margin-top:8px">Open the toolbox talk link from the office to read and sign your talk.</p></div>');
   const saved = mem.get('name', ''); if (saved) return staffHome(true);
   show(`<form class="card" id="nf"><h1>Sign in</h1><p class="sub" style="margin:8px 0 20px">Type your full name to read and sign the toolbox talk.</p>
