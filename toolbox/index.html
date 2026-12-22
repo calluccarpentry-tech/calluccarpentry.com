@@ -131,9 +131,6 @@ async function api(a, { id, body, raw } = {}) {
 }
 // ---------- staff ----------
 const goodName = (n) => n.trim().split(/\s+/).filter((w) => /\p{L}/u.test(w)).length >= 2;
-const signedKey = (id) => id + '|' + key(mem.get('name', ''));
-const isSigned = (t) => !!mem.get('signed', {})[signedKey(t.id)];
-const markSigned = (id) => mem.set('signed', { ...mem.get('signed', {}), [signedKey(id)]: Date.now() });
 const failCard = (e, again) => { show(`<div class="card"><h2>That didn't load</h2><p style="margin-top:8px">${esc(e.message)}</p><button class="btn" id="again">Try again</button></div>`); $('again').onclick = again; };
 
 function staffStart() {
@@ -149,12 +146,12 @@ const whoBar = () => `<div class="who"><span>Signed in as <b>${esc(mem.get('name
 const bindWho = () => { $('notme').onclick = () => { mem.set('name', ''); staffStart(); }; };
 async function staffHome(jump) {
   show('<p class="sub">Loading…</p>');
-  let talks; try { [{ talks }] = await Promise.all([api('talks'), LOCAL && loadLib()]); } catch (e) { return failCard(e, () => staffHome(jump)); }
-  const todo = talks.filter((t) => !isSigned(t));
+  let talks; try { [{ talks }] = await Promise.all([api('talks', { body: { name: mem.get('name', '') } }), LOCAL && loadLib()]); } catch (e) { return failCard(e, () => staffHome(jump)); }
+  const todo = talks.filter((t) => !t.signed);
   if (jump && todo.length === 1) return staffTalk(todo[0]);
   show(`${whoBar()}<h1 style="margin-bottom:18px">${todo.length ? `${todo.length} talk${todo.length > 1 ? 's' : ''} to sign` : talks.length ? 'You\'re all signed' : 'No talks at the moment'}</h1>
     ${todo.length || !talks.length ? '' : '<p>Nothing else to do. Keep this link, the next toolbox talk will be here too.</p>'}
-    ${[...todo, ...talks.filter(isSigned)].map((t) => `<button class="talk" data-t="${esc(t.id)}"><span><b>${esc(t.title)}</b><span class="sub">${esc(metaLine(t))}</span></span><span class="tag ${isSigned(t) ? 'ok' : ''}">${isSigned(t) ? 'Signed' : 'Read and sign'}</span></button>`).join('')}`);
+    ${[...todo, ...talks.filter((t) => t.signed)].map((t) => `<button class="talk" data-t="${esc(t.id)}"><span><b>${esc(t.title)}</b><span class="sub">${esc(metaLine(t))}</span></span><span class="tag ${t.signed ? 'ok' : ''}">${t.signed ? 'Signed' : 'Read and sign'}</span></button>`).join('')}`);
   bindWho(); app.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => staffTalk(talks.find((t) => t.id === b.dataset.t)); });
 }
 const bodyHtml = (blocks) => { let out = '', inKey = false; for (const [k, v] of blocks) { if (k === 'h' && isKey(v)) { out += '<div class="key">'; inKey = true; } out += k === 'ul' ? `<ul>${v.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : k === 'h' ? `<h3>${esc(v)}</h3>` : `<p>${esc(v)}</p>`; } return out + (inKey ? '</div>' : ''); };
@@ -165,7 +162,7 @@ async function drawFile(host, blob, type) {
   for (let i = 1; i <= pdf.numPages; i++) { const p = await pdf.getPage(i), v = p.getViewport({ scale: 1400 / p.getViewport({ scale: 1 }).width }), c = document.createElement('canvas'); c.width = v.width; c.height = v.height; c.setAttribute('aria-label', `Page ${i} of ${pdf.numPages}`); host.append(c); await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; }
 }
 function staffTalk(t) {
-  const words = t.text ? toBlocks(t.text) : t.lib && libTalk(t.lib) ? libTalk(t.lib).body : null, signed = isSigned(t); let loaded = !!words;
+  const words = t.text ? toBlocks(t.text) : t.lib && libTalk(t.lib) ? libTalk(t.lib).body : null, signed = t.signed; let loaded = !!words;
   show(`${whoBar()}<article class="card" style="overflow:hidden"><h1>${esc(t.title)}</h1><p class="sub" style="margin:6px 0 0">${esc(metaLine(t))}</p>
     ${words ? `<div class="read">${bodyHtml(words)}</div>` : '<div class="pages" id="pages" style="margin-top:16px"><p class="sub">Loading the talk…</p></div>'}</article>
     ${signed ? '<div class="card"><span class="tag ok">You\'ve signed this talk</span></div>' : `<form class="card" id="sf">
@@ -190,7 +187,7 @@ function staffTalk(t) {
     if (!$('rd').checked) return say('Tick the box to say you\'ve read it.');
     if (len < 60) return say('Please sign in the box.');
     say(''); $('go').disabled = true; $('go').textContent = 'Saving…';
-    try { const r = await api('sign', { body: { id: t.id, name: mem.get('name', ''), read: true, sig: c.toDataURL('image/png') } }); markSigned(t.id); staffDone(t, r); }
+    try { const r = await api('sign', { body: { id: t.id, name: mem.get('name', ''), read: true, sig: c.toDataURL('image/png') } }); t.signed = true; staffDone(t, r); }
     catch (er) { if (!$('go')) return; say(er.message); $('go').disabled = false; $('go').textContent = 'Sign toolbox talk'; }
   };
 }
