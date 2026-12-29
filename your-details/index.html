@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Your details · Calluc Carpentry</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b2341">
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Source+Sans+3:wght@400;600;700&display=swap">
+<style>
+/* the look of the forms in the Calluc app (apps/calluc) */
+:root{color-scheme:light;--navy:#0b2341;--ink:#16213a;--muted:#4a5775;--line:#d9dfea;--field:#8b97ae;--red:#b42318}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 'Source Sans 3',system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,sans-serif;line-height:1.2;margin:0;color:var(--navy)}
+h1{font-size:26px}h2{font-size:18px;margin:0 0 10px}
+p{margin:0 0 6px}
+button,input,select,textarea{font:inherit;color:inherit}
+header{background:var(--navy);padding:12px 16px}
+header img{display:block;width:99px;height:68px;box-sizing:content-box;background:#fff;border-radius:16px;padding:6px 14px}
+main{max-width:980px;margin:0 auto;padding:20px 16px 64px}
+.card{border:1px solid var(--line);border-radius:14px;padding:20px}
+.sec{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.pdgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;align-items:end}
+.f{margin:0 0 14px;padding:0;border:0;align-self:start}.f.w{grid-column:1/-1}
+label,legend{font-size:14px;font-weight:600;display:block;margin-bottom:6px;padding:0}
+input,select,textarea{width:100%;height:46px;padding:0 14px;border:1px solid var(--field);border-radius:10px;font-size:16px;background:#fff}
+textarea{height:76px;padding:10px 14px}
+input[type=date]{appearance:none;-webkit-appearance:none;text-align:left}
+[aria-invalid=true]{border-color:var(--red)!important}
+.pills{display:flex;gap:12px;flex-wrap:wrap}
+.pill{position:relative;height:44px;padding:0 16px;margin:0;border-radius:999px;border:1px solid var(--field);display:inline-flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+.pill input{width:20px;height:20px;margin:0;accent-color:#fff}
+.pill:has(:checked){background:var(--navy);border-color:var(--navy);color:#fff}
+.dropzone{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;margin:0;border:2px dashed var(--field);border-radius:12px;background:#fbfcfe;color:var(--navy);cursor:pointer;font-weight:400}
+.dropzone.over{border-color:var(--navy);background:#e3e9f6}
+.dropzone:focus-within{outline:2px solid var(--navy);outline-offset:2px}
+.dropzone input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.dropzone svg{flex:none}.dropzone span{overflow-wrap:anywhere}
+.shots{display:flex;flex-wrap:wrap;gap:12px;margin:10px 0 0}.shots:empty{display:none}
+.shots figure{margin:0;width:150px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;overflow-wrap:anywhere}
+.shots img{display:block;width:100%;height:110px;object-fit:contain;margin:0 0 4px}
+.shots button{background:none;border:0;padding:0;min-height:44px;color:var(--navy);font-weight:600;text-decoration:underline;cursor:pointer}
+.sub{font-size:14px;color:var(--muted)}
+.err{color:var(--red);font-size:14px;font-weight:600;margin:6px 0 0}.err:empty{display:none}
+.btn{height:54px;padding:0 28px;border-radius:10px;border:0;background:var(--navy);color:#fff;font-weight:700;font-size:17px;cursor:pointer}
+.btn:disabled{background:#8d98b0;cursor:default}
+:focus-visible{outline:2px solid #3d7bd9;outline-offset:2px}
+.done{text-align:center;padding:34px 20px}
+.done svg{width:84px;height:84px}
+@media(max-width:560px){.pdgrid{grid-template-columns:1fr}.btn{width:100%}}
+</style>
+</head>
+<body>
+<header><img src="logo.png" alt="Calluc Carpentry Ltd"></header>
+<main id="app"><p class="sub">Loading…</p></main>
+<script>
+'use strict';
+// The form a subcontractor fills in: their details, public liability insurance and CSCS card. Their private link is this page plus #<id>.<secret>.
+// This folder is copied as it is to the company website (calluccarpentry.com/your-details/), so the link never leads to the
+// dashboard: after a change here, copy it across and publish the website too. The questions come from functions/api/_subbie-fields.js.
+const API = (location.hostname.endsWith('pages.dev') ? '' : 'https://callucapp.pages.dev') + '/api/subbies';
+const K = location.hash.slice(1), PREVIEW = window.SUBBIE_PREVIEW;
+const $ = (id) => document.getElementById(id), app = $('app');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const show = (html) => { app.innerHTML = html; scrollTo(0, 0); };
+async function api(a, more) {
+  if (PREVIEW) return PREVIEW(a, more);
+  let r; try { r = await fetch(API + '?a=' + a, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ k: K, ...more }) }); }
+  catch (e) { return { error: 'No signal. Check your internet connection and try again.' }; }
+  return r.json().catch(() => ({ error: 'Something went wrong. Please try again.' }));
+}
+const UP = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>';
+const field = ([k, label, type, o], v) => {
+  const only = ` class="f${o.wide ? ' w' : ''}"${o.only ? ` data-only="${o.only}"` : ''}`, err = `<p class="err" id="${k}-e"></p>`, by = `aria-describedby="${k}-e"`;
+  if (type === 'choice') return `<fieldset${only} id="${k}"><legend>${esc(label)}</legend><div class="pills">${o.of.map(([x, l]) => `<label class="pill"><input type="radio" name="${k}" value="${x}">${esc(l)}</label>`).join('')}</div>${err}</fieldset>`;
+  if (type === 'file') return `<div${only}><label for="${k}">${esc(label)}</label><div class="dropzone" id="${k}-z">${UP}<span><b>${o.many ? 'Attach photos or PDFs' : 'Attach a photo or PDF'}</b><br><span class="sub">${o.many ? `Pick several at once, or tap again to add more (up to ${o.many})` : 'Tap to take a photo or choose a file'}</span></span><input id="${k}" type="file" accept="image/*,application/pdf"${o.many ? ' multiple' : ''} ${by}></div><div class="shots" id="${k}-p" aria-live="polite"></div>${err}</div>`;
+  const top = `<label for="${k}">${esc(label)}${o.need ? '' : ' (optional)'}</label>`;
+  if (type === 'area') return `<div${only}>${top}<textarea id="${k}" name="${k}" maxlength="600" ${by}></textarea>${err}</div>`;
+  if (type === 'select') return `<div${only}>${top}<select id="${k}" name="${k}" ${by}><option value="">Pick one</option>${o.of.map(([x, l]) => `<option value="${x}">${esc(l)}</option>`).join('')}</select>${err}</div>`;
+  return `<div${only}>${top}<input id="${k}" name="${k}" type="${type === 'digits' ? 'text' : type}"${type === 'digits' ? ' inputmode="numeric"' : ''} maxlength="160" autocomplete="${o.auto || 'off'}" value="${esc(v || '')}" ${by}>${err}</div>`;
+};
+// A photo is made smaller first, so it sends quickly on a phone signal. A PDF goes as it is.
+const b64 = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1] || ''); r.onerror = no; r.readAsDataURL(blob); });
+async function pack(file) {
+  if (file.type === 'application/pdf') { if (file.size > 5 * 1024 * 1024) throw new Error('That PDF is too big (5 MB at most). Try a photo of it instead.'); return { name: file.name, type: file.type, data: await b64(file) }; }
+  const url = URL.createObjectURL(file), i = new Image(); i.src = url;
+  try { await i.decode(); } catch (e) { throw new Error('That photo won\'t open. Try taking it again.'); } finally { URL.revokeObjectURL(url); }
+  const k = Math.min(1, 2000 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(i, 0, 0, c.width, c.height);
+  const small = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', .85));
+  return { name: file.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: await b64(small) };
+}
+const TICK = '<svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" fill="#14713a"/><path d="M24 43l13 13 24-27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const closed = (d) => show(`<div class="card"><h1>This link is closed</h1><p style="margin-top:10px">${esc(d.error)}</p></div>`);
+async function start() {
+  if (!K && !PREVIEW) return show('<div class="card"><h1>Use the link we sent you</h1><p style="margin-top:10px">Open your own link to fill in your form.</p></div>');
+  const D = await api('open');
+  if (D.closed) return closed(D);
+  if (D.error) { show(`<div class="card"><h2>That didn't load</h2><p style="margin-bottom:14px">${esc(D.error)}</p><button class="btn" id="again">Try again</button></div>`); $('again').onclick = start; return; }
+  const has = { fullName: D.name, email: D.email }, groups = D.forms.flatMap((f) => f.groups), all = groups.flatMap(([, f]) => f), keys = all.map((x) => x[0]), files = all.filter((x) => x[2] === 'file').map((x) => x[0]), picked = Object.fromEntries(files.map((k) => [k, []]));
+  show(`<h1>${D.forms.some((f) => f.id === 'details') ? 'My personal details' : groups.map((g) => esc(g[0])).join(' and ')}</h1><p class="sub" style="margin-top:6px">Only the Calluc office can see what you send. We use it to pay you, for CIS with HMRC, and to keep you safe on site.</p>
+    <form id="f" novalidate>${groups.map(([g, fs]) => `<div class="sec"><h2>${esc(g)}</h2><div class="pdgrid">${fs.map((x) => field(x, has[x[0]])).join('')}</div></div>`).join('')}
+    <button class="btn" id="go" style="margin-top:12px">Send to the office</button><p class="err" id="ferr" role="alert"></p></form>`);
+  const f = $('f'), as = () => (f.querySelector('[name=invoiceAs]:checked') || {}).value || '';
+  const sync = () => f.querySelectorAll('[data-only]').forEach((el) => { el.hidden = el.dataset.only !== as(); });
+  const mark = (k, m) => { $(k + '-e').textContent = m || ''; $(files.includes(k) ? k + '-z' : k).setAttribute('aria-invalid', m ? 'true' : 'false'); };
+  f.onchange = sync; sync();
+  f.oninput = (e) => { if (e.target.name) mark(e.target.name); };
+  files.forEach((k) => {
+    const zone = $(k + '-z'); zone.ondragenter = () => zone.classList.add('over'); zone.ondragleave = zone.ondrop = () => zone.classList.remove('over');
+    const many = all.find((x) => x[0] === k)[3].many || 0;
+    const draw = () => {
+      $(k + '-p').innerHTML = picked[k].map((x, i) => `<figure>${x.src ? `<img src="${x.src}" alt="">` : ''}${esc(x.name)}<br><button type="button" data-i="${i}" aria-label="Remove ${esc(x.name)}">Remove</button></figure>`).join('');
+      $(k + '-p').querySelectorAll('button').forEach((b) => { b.onclick = () => { picked[k].splice(b.dataset.i, 1); mark(k); draw(); }; });
+    };
+    $(k).addEventListener('change', () => {
+      const got = [...$(k).files]; $(k).value = ''; if (!got.length) return; mark(k);   // emptied, so the same photo can be picked again
+      if (!many) picked[k] = [];
+      if (many && picked[k].length + got.length > many) mark(k, `You can add ${many} at most.`);
+      for (const file of got.slice(0, (many || 1) - picked[k].length)) {
+        const x = { name: file.name, job: pack(file) }; picked[k].push(x);
+        x.job.then((p) => { if (p.type !== 'application/pdf') x.src = `data:${p.type};base64,${p.data}`; if (zone.isConnected) draw(); }, (e) => { picked[k] = picked[k].filter((y) => y !== x); if (zone.isConnected) { draw(); mark(k, e.message); } });
+      }
+      draw();
+    });
+  });
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const go = $('go'), data = Object.fromEntries(new FormData(f)), wrong = {};
+    $('ferr').textContent = ''; go.disabled = true; go.textContent = 'Sending…';
+    for (const k of files) try { data[k] = await Promise.all(picked[k].map((x) => x.job)); } catch (er) { wrong[k] = er.message; }
+    const r = await api('fill', { data });
+    if (r.closed) return closed(r);
+    if (r.ok) return show('<div class="card done"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="42" fill="#14713a"/><path d="M24 43l13 13 24-27" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 style="margin:16px 0 8px">Sent, thank you</h1><p>The Calluc office has everything. You can close this page. If anything changes, ask the office for a new link.</p></div>');
+    go.disabled = false; go.textContent = 'Send to the office'; $('ferr').textContent = r.error;
+    if (!r.errors) return;
+    const m = { ...r.errors, ...wrong }; keys.forEach((k) => mark(k, m[k]));
+    const first = keys.find((k) => m[k] && !$(k).closest('[hidden]'));
+    if (first) { const el = $(first); el.scrollIntoView({ block: 'center' }); (el.matches('fieldset') ? el.querySelector('input') : el).focus({ preventScroll: true }); }
+  };
+}
+start();
+</script>
+</body>
+</html>
